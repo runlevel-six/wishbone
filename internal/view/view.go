@@ -67,14 +67,19 @@ type OwnerItemView struct {
 }
 
 // ClaimView is one claim as shown to a non-owner.
+//
+// It says that a claim exists, for how many, and whether it was bought — never
+// who holds it. Claimers are anonymous to each other: a viewer learns which
+// claims are their own (IsMine) and nothing about anyone else's. There is no
+// claimer ID or name here, for the same reason OwnerItemView has no claim
+// fields: a template cannot render what the type does not carry. Who holds a
+// claim is answered only by the admin reconciliation report (plan §13).
 type ClaimView struct {
-	ID          string
-	ClaimerID   string
-	ClaimerName string
-	Qty         int
-	State       string
-	Note        string
-	IsMine      bool
+	ID     string
+	Qty    int
+	State  string
+	Note   string
+	IsMine bool
 }
 
 // ViewerItemView is what everyone except the owner sees.
@@ -273,13 +278,11 @@ func (b *Builder) viewerItem(it *model.Item, ic *store.ItemClaims, viewerID stri
 	}
 	for _, c := range ic.Claims {
 		cv := ClaimView{
-			ID:          c.ID,
-			ClaimerID:   c.ClaimerID,
-			ClaimerName: c.ClaimerName,
-			Qty:         c.Qty,
-			State:       c.State,
-			Note:        model.Deref(c.Note),
-			IsMine:      c.ClaimerID == viewerID,
+			ID:     c.ID,
+			Qty:    c.Qty,
+			State:  c.State,
+			Note:   model.Deref(c.Note),
+			IsMine: c.ClaimerID == viewerID,
 		}
 		v.Claims = append(v.Claims, cv)
 		if cv.IsMine {

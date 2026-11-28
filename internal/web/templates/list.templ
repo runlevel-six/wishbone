@@ -256,7 +256,7 @@ templ ViewerItemCard(p Page, it view.ViewerItemView) {
 						if c.IsMine {
 							<span class="you">You</span>
 						} else {
-							<span>{ c.ClaimerName }</span>
+							<span>Someone</span>
 						}
 						if c.Qty > 1 {
 							<span class="muted">&times;{ itoa(c.Qty) }</span>

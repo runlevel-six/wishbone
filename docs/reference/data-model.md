@@ -148,7 +148,7 @@ reference count reaches zero.
 | `claimer_id` | TEXT → users | `ON DELETE CASCADE` |
 | `qty` | INTEGER | `>= 1` |
 | `state` | TEXT | `claimed` or `purchased` |
-| `note` | TEXT NULL | Claimer-authored. Visible to other claimers, **never** to the list owner |
+| `note` | TEXT NULL | Claimer-authored. Visible to other claimers without the claimer's name, **never** to the list owner |
 | `created_at`, `updated_at` | TEXT | |
 
 ## Invariants

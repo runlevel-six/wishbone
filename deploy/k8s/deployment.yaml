@@ -92,6 +92,12 @@ spec:
               port: http
             initialDelaySeconds: 2
             periodSeconds: 10
+            # /readyz commits a write, and the database sits on network block
+            # storage. The 1s default fails it whenever a single commit is slow
+            # (a busy disk under Ceph), while the app itself waits up to 5s for
+            # the write (busy_timeout). Match that, so readiness means "cannot
+            # write" rather than "wrote slowly once".
+            timeoutSeconds: 5
           resources:
             requests:
               cpu: 50m
