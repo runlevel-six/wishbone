@@ -27,6 +27,23 @@ Conventions:
 | `claims_seen_at` | TEXT NULL | When this person last opened their own claims page; drives the unread count on **Claimed**. NULL means never, and the count then measures from each claim's own creation, so nobody is handed a badge for history. Read and written only by that person's own request — never shown to a list owner |
 | `legacy_id` | TEXT NULL | For a future importer; nullable forever |
 
+### `user_identities`
+
+Single sign-on links (migration `0004`). One row ties an account to one identity
+at one OpenID Connect provider.
+
+| Column | Type | Notes |
+|---|---|---|
+| `issuer` | TEXT | The configured `WISHBONE_OIDC_ISSUER` |
+| `subject` | TEXT | The ID token's `sub` claim. Never a username or email address |
+| `user_id` | TEXT → users | `ON DELETE CASCADE` |
+| `created_at` | TEXT | |
+
+Primary key `(issuer, subject)`: an identity belongs to at most one account.
+`UNIQUE (user_id, issuer)`: an account has at most one link per provider. A
+separate table rather than columns on `users`, which most accounts would leave
+empty. Changing a password does not remove a link.
+
 ### `sessions`
 
 | Column | Type | Notes |

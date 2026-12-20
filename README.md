@@ -19,6 +19,11 @@ other presents. Everyone has an account; nothing is public.
 - Each person picks the color the app wears — three palettes, light and dark.
 - Optional link lookup: paste a product URL and Wishbone reads the page itself,
   through a fetcher hardened against SSRF, and never hotlinks the picture.
+- Optional single sign-on (OpenID Connect, e.g. Authelia) that existing
+  accounts link to; passwords keep working. Off unless `WISHBONE_OIDC_ISSUER` is
+  set, with `WISHBONE_OIDC_CLIENT_ID`, `WISHBONE_OIDC_CLIENT_SECRET` and
+  optionally `WISHBONE_OIDC_REDIRECT_URL` and `WISHBONE_OIDC_NAME`. See
+  [Enable single sign-on](docs/how-to/enable-single-sign-on.md).
 
 ## Try it in ten minutes
 

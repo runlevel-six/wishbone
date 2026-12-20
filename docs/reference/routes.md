@@ -19,6 +19,8 @@ require a CSRF token, sent either in the `csrf_token` form field or the
 | POST | `/login` | Rate limited per username and per address. Honors a `next` field, restricted to same-site paths |
 | GET | `/register/{token}` | Invite registration form; 404 if the invite is used or expired |
 | POST | `/register/{token}` | Creates the account and signs in |
+| GET | `/auth/oidc/login` | Single sign-on only (404 otherwise). Anonymous group. Starts a sign-in at the provider (authorization code with PKCE S256, state and nonce in the signed `wishbone_oidc` cookie). Honors `next`, restricted to same-site paths. `503` with a friendly message if the provider cannot be reached |
+| GET | `/auth/oidc/callback` | Single sign-on only (404 otherwise). Outside both groups, because it finishes both a sign-in and a link. Verifies the flow cookie, state, ID token and nonce, and always clears the cookie. A sign-in succeeds only for an identity already linked to an account; a link only for the session that started it |
 
 ## Authenticated
 
@@ -33,6 +35,8 @@ until they choose a password.
 | GET | `/account` | Profile and password forms |
 | POST | `/account/profile` | Change display name and sign-in name (`username`). The username is written first, so a name already taken comes back `400` with nothing saved; it is `UNIQUE COLLATE NOCASE`, and the same validation registration applies |
 | POST | `/account/password` | Change password; signs out all other sessions |
+| POST | `/account/identity/link` | Single sign-on only (404 otherwise). Starts a link at the provider, bound to the current account; the callback links the identity, or refuses one already linked to another account (`409`) |
+| POST | `/account/identity/unlink` | Single sign-on only (404 otherwise). Removes this account's link. The password is untouched |
 | POST | `/account/theme` | Set the palette this account wears (`theme=forest`/`cranberry`/`navy`). An unknown value is clamped to the default rather than refused |
 | GET | `/claims` | Everything you have claimed, across lists. Opening it is what "seen" means: it clears the unread count on **Claimed** and marks the rows that count was about |
 | GET | `/category-fields` | htmx partial: dynamic fields for a category |
