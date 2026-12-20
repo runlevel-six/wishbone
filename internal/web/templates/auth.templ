@@ -21,6 +21,11 @@ templ Login(p Page, username, errMsg, next string) {
 			</label>
 			<button type="submit" class="primary">Sign in</button>
 		</form>
+		if p.SSOName != "" {
+			<p>
+				<a href={ templ.SafeURL(ssoLoginURL(next)) } class="button">Sign in with { p.SSOName }</a>
+			</p>
+		}
 		// The help page is reachable from here on purpose: a forgotten password and
 		// a missing invite are the two problems you cannot get past this page to
 		// read about. See handleHelp.
@@ -61,7 +66,7 @@ templ Register(p Page, token, username, displayName, errMsg string) {
 	}
 }
 
-templ Account(p Page, mustReset bool, errMsg, okMsg string) {
+templ Account(p Page, mustReset bool, errMsg, okMsg string, ssoLinked bool) {
 	@Layout(p) {
 		<h1>Account</h1>
 		if mustReset {
@@ -106,6 +111,9 @@ templ Account(p Page, mustReset bool, errMsg, okMsg string) {
 			</form>
 		</section>
 		@appearance(p)
+		if p.SSOName != "" {
+			@singleSignOn(p, ssoLinked)
+		}
 		<section class="card">
 			<h2>Change password</h2>
 			<form method="post" action="/account/password" class="stack">
@@ -129,6 +137,28 @@ templ Account(p Page, mustReset bool, errMsg, okMsg string) {
 			</form>
 		</section>
 	}
+}
+
+// singleSignOn shows whether this account is linked to the operator's identity
+// provider, with the one button that changes it. Linking is a POST so it
+// carries the CSRF token; it ends at the provider and comes back here.
+templ singleSignOn(p Page, linked bool) {
+	<section class="card">
+		<h2>Sign in with { p.SSOName }</h2>
+		if linked {
+			<p>Your account is linked. You can sign in with { p.SSOName } or with your password.</p>
+			<form method="post" action="/account/identity/unlink" class="stack">
+				<input type="hidden" name="csrf_token" value={ p.CSRF }/>
+				<button type="submit" class="danger">Unlink</button>
+			</form>
+		} else {
+			<p>Not linked. Link your account to sign in with { p.SSOName } as well as your password.</p>
+			<form method="post" action="/account/identity/link" class="stack">
+				<input type="hidden" name="csrf_token" value={ p.CSRF }/>
+				<button type="submit">Link</button>
+			</form>
+		}
+	</section>
 }
 
 // appearance is the theme picker.

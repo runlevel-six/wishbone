@@ -4,12 +4,15 @@ go 1.26.5
 
 require (
 	github.com/a-h/templ v0.3.1020
+	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/go-chi/chi/v5 v5.3.1
+	github.com/go-jose/go-jose/v4 v4.1.8
 	github.com/google/uuid v1.6.0
 	github.com/refraction-networking/utls v1.8.2
 	golang.org/x/crypto v0.55.0
 	golang.org/x/image v0.45.0
 	golang.org/x/net v0.58.0
+	golang.org/x/oauth2 v0.38.0
 	modernc.org/sqlite v1.56.0
 )
 

@@ -187,8 +187,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAccount(w http.ResponseWriter, r *http.Request) {
-	u := userFrom(r.Context())
-	s.render(w, r, http.StatusOK, templates.Account(s.page(w, r, "Account"), u.MustReset, "", ""))
+	s.renderAccount(w, r, http.StatusOK, "")
 }
 
 // validateUsername returns the message to show for a username that will not
@@ -221,8 +220,7 @@ func (s *Server) handleAccountProfile(w http.ResponseWriter, r *http.Request) {
 	username := strings.TrimSpace(r.PostFormValue("username"))
 
 	show := func(msg string) {
-		s.render(w, r, http.StatusBadRequest,
-			templates.Account(s.page(w, r, "Account"), u.MustReset, msg, ""))
+		s.renderAccount(w, r, http.StatusBadRequest, msg)
 	}
 	if name == "" || len(name) > 80 {
 		show("That name will not work.")
@@ -279,8 +277,7 @@ func (s *Server) handleAccountPassword(w http.ResponseWriter, r *http.Request) {
 	confirm := r.PostFormValue("new_password_confirm")
 
 	show := func(msg string) {
-		s.render(w, r, http.StatusBadRequest,
-			templates.Account(s.page(w, r, "Account"), u.MustReset, msg, ""))
+		s.renderAccount(w, r, http.StatusBadRequest, msg)
 	}
 
 	// An imported account has no password it knows, so the current-password

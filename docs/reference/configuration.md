@@ -36,6 +36,10 @@ one. Migrations run in-process at startup.
 
 Cookies are `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` per the setting
 above. Only a SHA-256 hash of a session token is stored.
+The single sign-on flow cookie, `wishbone_oidc`, is the exception to `Path=/`:
+it is `Path=/auth/oidc`, lives ten minutes, and is authenticated with an HMAC
+keyed from `WISHBONE_SECRET_KEY` under a label of its own, so it cannot be
+confused with a CSRF token.
 
 Passwords are argon2id with `time=1`, `memory=64 MiB`, `threads=4`,
 `keyLen=32`, and a 16-byte random salt, stored in the standard encoded form so
@@ -43,6 +47,24 @@ the parameters can be raised later without invalidating existing hashes.
 
 Login is rate limited per username (8 attempts / 15 min) and per client address
 (30 attempts / 15 min), in memory.
+
+## Single sign-on
+
+Off unless `WISHBONE_OIDC_ISSUER` is set. Existing accounts link to a provider
+identity; an identity nobody linked never creates an account or a session. See
+[Enable single sign-on](../how-to/enable-single-sign-on.md).
+
+| Variable | Default | Description |
+|---|---|---|
+| `WISHBONE_OIDC_ISSUER` | empty | The provider's issuer URL, exactly as its discovery document states it, e.g. `https://auth.example.com`. Setting it turns the feature on. Must be an absolute `https` URL; `http` is accepted only with `WISHBONE_SECURE_COOKIES=false`, for local development. Its origin is added to the CSP `form-action` |
+| `WISHBONE_OIDC_CLIENT_ID` | empty | Required when the issuer is set |
+| `WISHBONE_OIDC_CLIENT_SECRET` | empty | Required when the issuer is set. Never logged |
+| `WISHBONE_OIDC_REDIRECT_URL` | `$WISHBONE_BASE_URL/auth/oidc/callback` | The redirect URI registered with the provider. Startup fails if neither it nor `WISHBONE_BASE_URL` is set |
+| `WISHBONE_OIDC_NAME` | `single sign-on` | Label on the buttons: "Sign in with …" |
+
+A half-configured issuer is a startup error, not a warning. The provider itself
+is contacted only on the first single sign-on request, so an unreachable
+provider never stops the app from starting or password sign-in from working.
 
 ## Extraction
 

@@ -27,6 +27,9 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request, title string) temp
 		// stay on it, because a palette is a property of an account.
 		Theme: model.ThemeForest,
 	}
+	if s.oidc != nil {
+		p.SSOName = s.cfg.OIDCName
+	}
 	if p.User != nil {
 		p.Theme = p.User.Theme
 	}

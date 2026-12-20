@@ -31,6 +31,11 @@ type Server struct {
 	img *imgstore.Store
 	log *slog.Logger
 
+	// oidc is nil unless single sign-on is configured.
+	oidc *oidcClient
+	// csp is the Content-Security-Policy header, fixed at startup.
+	csp string
+
 	userLimiter *auth.Limiter
 	ipLimiter   *auth.Limiter
 
@@ -58,6 +63,11 @@ func NewServer(cfg *config.Config, st *store.Store, ex *extract.Service, img *im
 		userLimiter: auth.NewLimiter(8, 15*time.Minute),
 		ipLimiter:   auth.NewLimiter(30, 15*time.Minute),
 	}
+	if cfg.OIDCEnabled() {
+		s.oidc = newOIDCClient(cfg)
+	}
+	s.csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; " +
+		"form-action " + cspFormAction(cfg) + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 	s.routes()
 	return s
 }
@@ -116,7 +126,17 @@ func (s *Server) routes() {
 		r.Post("/login", s.handleLogin)
 		r.Get("/register/{token}", s.handleRegisterForm)
 		r.Post("/register/{token}", s.handleRegister)
+		if s.oidc != nil {
+			r.Get("/auth/oidc/login", s.handleOIDCLogin)
+		}
 	})
+
+	// The callback serves both a sign-in and a link started while signed in, so
+	// it belongs to neither group; it checks the session itself. Not registered
+	// at all, and so a 404, when single sign-on is off.
+	if s.oidc != nil {
+		r.Get("/auth/oidc/callback", s.handleOIDCCallback)
+	}
 
 	r.Group(func(r chi.Router) {
 		r.Use(s.requireUser)
@@ -128,6 +148,10 @@ func (s *Server) routes() {
 		r.Post("/account/profile", s.handleAccountProfile)
 		r.Post("/account/password", s.handleAccountPassword)
 		r.Post("/account/theme", s.handleAccountTheme)
+		if s.oidc != nil {
+			r.Post("/account/identity/link", s.handleIdentityLink)
+			r.Post("/account/identity/unlink", s.handleIdentityUnlink)
+		}
 
 		r.Get("/claims", s.handleMyClaims)
 		r.Get("/share-target", s.handleShareTarget)

@@ -64,7 +64,19 @@ type Config struct {
 	LinkCheckSpacing  time.Duration
 
 	LogLevel string
+
+	// Single sign-on (OpenID Connect). Off unless OIDCIssuer is set. Existing
+	// accounts link to an identity; nothing is ever created from one. See
+	// internal/web/oidc.go. OIDCClientSecret must never be logged.
+	OIDCIssuer       string
+	OIDCClientID     string
+	OIDCClientSecret string
+	OIDCRedirectURL  string
+	OIDCName         string
 }
+
+// OIDCEnabled reports whether single sign-on is configured.
+func (c *Config) OIDCEnabled() bool { return c.OIDCIssuer != "" }
 
 func Load() (*Config, error) {
 	c := &Config{
@@ -94,6 +106,12 @@ func Load() (*Config, error) {
 		LinkCheckAge:      envDuration("WISHBONE_LINK_CHECK_AGE", 7*24*time.Hour),
 		LinkCheckSpacing:  envDuration("WISHBONE_LINK_CHECK_SPACING", 30*time.Second),
 		LogLevel:          env("WISHBONE_LOG_LEVEL", "info"),
+
+		OIDCIssuer:       strings.TrimSpace(env("WISHBONE_OIDC_ISSUER", "")),
+		OIDCClientID:     strings.TrimSpace(env("WISHBONE_OIDC_CLIENT_ID", "")),
+		OIDCClientSecret: env("WISHBONE_OIDC_CLIENT_SECRET", ""),
+		OIDCRedirectURL:  strings.TrimSpace(env("WISHBONE_OIDC_REDIRECT_URL", "")),
+		OIDCName:         strings.TrimSpace(env("WISHBONE_OIDC_NAME", "single sign-on")),
 	}
 
 	c.DBPath = env("WISHBONE_DB_PATH", filepath.Join(c.DataDir, "app.db"))
@@ -137,7 +155,53 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("WISHBONE_FETCH_IMPERSONATE: %q is not a known mode (want %q)",
 			c.FetchImpersonate, fetch.ImpersonateChrome)
 	}
+	if err := c.validateOIDC(); err != nil {
+		return nil, err
+	}
 	return c, nil
+}
+
+// validateOIDC refuses a half-configured single sign-on rather than starting
+// with a sign-in button that cannot work. The error messages name variables,
+// never values: one of them is the client secret.
+func (c *Config) validateOIDC() error {
+	if c.OIDCIssuer == "" {
+		return nil
+	}
+	u, err := url.Parse(c.OIDCIssuer)
+	if err != nil || !u.IsAbs() || u.Host == "" {
+		return fmt.Errorf("WISHBONE_OIDC_ISSUER must be an absolute https URL")
+	}
+	switch u.Scheme {
+	case "https":
+	case "http":
+		// Plain http only for local development, which is the only place
+		// secure cookies are off.
+		if c.SecureCookies {
+			return fmt.Errorf("WISHBONE_OIDC_ISSUER must be https (http is allowed only with WISHBONE_SECURE_COOKIES=false)")
+		}
+	default:
+		return fmt.Errorf("WISHBONE_OIDC_ISSUER must be an absolute https URL")
+	}
+	if c.OIDCClientID == "" {
+		return fmt.Errorf("WISHBONE_OIDC_CLIENT_ID is required when WISHBONE_OIDC_ISSUER is set")
+	}
+	if c.OIDCClientSecret == "" {
+		return fmt.Errorf("WISHBONE_OIDC_CLIENT_SECRET is required when WISHBONE_OIDC_ISSUER is set")
+	}
+	if c.OIDCRedirectURL == "" {
+		if c.BaseURL == "" {
+			return fmt.Errorf("WISHBONE_OIDC_REDIRECT_URL or WISHBONE_BASE_URL is required when WISHBONE_OIDC_ISSUER is set")
+		}
+		c.OIDCRedirectURL = c.BaseURL + "/auth/oidc/callback"
+	}
+	if r, err := url.Parse(c.OIDCRedirectURL); err != nil || !r.IsAbs() || r.Host == "" {
+		return fmt.Errorf("WISHBONE_OIDC_REDIRECT_URL must be an absolute URL")
+	}
+	if c.OIDCName == "" {
+		c.OIDCName = "single sign-on"
+	}
+	return nil
 }
 
 func env(key, def string) string {

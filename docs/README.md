@@ -51,6 +51,8 @@ Recipes for a specific goal, assuming you already know roughly what you want.
 - [Invite people and manage accounts](how-to/invite-people.md)
 - [Back up and restore](how-to/back-up-and-restore.md)
 - [Enable link lookup and the extraction sidecar](how-to/enable-link-lookup.md)
+- [Enable single sign-on](how-to/enable-single-sign-on.md) — OpenID Connect
+  (Authelia as the example), linked to existing accounts
 - [Work on the code](how-to/develop.md)
 
 ## Reference
