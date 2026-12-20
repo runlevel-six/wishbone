@@ -38,6 +38,15 @@ func claimBarLabel(p *view.Progress) string {
 
 // csrfHeader renders the hx-headers attribute configured once on <body>, so
 // every htmx request carries the CSRF token (plan §4).
+// ssoLoginURL is the single sign-on start link, carrying the post-login
+// destination through.
+func ssoLoginURL(next string) string {
+	if next == "" {
+		return "/auth/oidc/login"
+	}
+	return "/auth/oidc/login?next=" + url.QueryEscape(next)
+}
+
 func csrfHeader(token string) string {
 	b, err := json.Marshal(map[string]string{"X-CSRF-Token": token})
 	if err != nil {

@@ -42,6 +42,9 @@ type Page struct {
 	// attribute switches every color in the stylesheet. Anonymous pages carry
 	// the default: a theme belongs to an account.
 	Theme model.Theme
+	// SSOName is the label for single sign-on buttons, and empty when single
+	// sign-on is not configured, which hides every trace of it.
+	SSOName string
 }
 
 // ThemeOption is one palette in the appearance picker.
