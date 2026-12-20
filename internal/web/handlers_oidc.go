@@ -13,7 +13,7 @@ import (
 )
 
 // renderAccount renders the account page with its single sign-on status.
-func (s *Server) renderAccount(w http.ResponseWriter, r *http.Request, status int, errMsg, okMsg string) {
+func (s *Server) renderAccount(w http.ResponseWriter, r *http.Request, status int, errMsg string) {
 	u := userFrom(r.Context())
 	linked := false
 	if s.oidc != nil {
@@ -27,7 +27,7 @@ func (s *Server) renderAccount(w http.ResponseWriter, r *http.Request, status in
 		}
 	}
 	s.render(w, r, status,
-		templates.Account(s.page(w, r, "Account"), u.MustReset, errMsg, okMsg, linked))
+		templates.Account(s.page(w, r, "Account"), u.MustReset, errMsg, "", linked))
 }
 
 // handleOIDCLogin starts a sign-in at the provider.
@@ -44,7 +44,7 @@ func (s *Server) handleOIDCLogin(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleIdentityLink(w http.ResponseWriter, r *http.Request) {
 	u := userFrom(r.Context())
 	if !s.startOIDC(w, r, oidcModeLink, u.ID, "") {
-		s.renderAccount(w, r, http.StatusServiceUnavailable, msgSSOUnavailable, "")
+		s.renderAccount(w, r, http.StatusServiceUnavailable, msgSSOUnavailable)
 	}
 }
 
@@ -65,7 +65,7 @@ func (s *Server) handleIdentityUnlink(w http.ResponseWriter, r *http.Request) {
 func (s *Server) rejectOIDC(w http.ResponseWriter, r *http.Request, status int, reason, msg string, attrs ...any) {
 	s.log.Warn("sso callback rejected", append([]any{slog.String("reason", reason)}, attrs...)...)
 	if userFrom(r.Context()) != nil {
-		s.renderAccount(w, r, status, msg, "")
+		s.renderAccount(w, r, status, msg)
 		return
 	}
 	s.render(w, r, status, templates.Login(s.page(w, r, "Sign in"), "", msg, ""))
@@ -186,7 +186,7 @@ func (s *Server) finishOIDCLink(w http.ResponseWriter, r *http.Request, subject,
 	err := s.st.LinkIdentity(r.Context(), s.cfg.OIDCIssuer, subject, u.ID)
 	if errors.Is(err, model.ErrConflict) {
 		s.log.Warn("sso link refused: identity already linked", slog.String("user_id", u.ID))
-		s.renderAccount(w, r, http.StatusConflict, msgSSOLinkedElsewhere, "")
+		s.renderAccount(w, r, http.StatusConflict, msgSSOLinkedElsewhere)
 		return
 	}
 	if err != nil {
