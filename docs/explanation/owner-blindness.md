@@ -160,6 +160,32 @@ available. Counting units would report a list as fuller than it is, and it would
 also disagree with the dashboard, which counts live items. Removed items — the
 soft-deleted ones a claimer still sees, per §3.4 — are excluded from both.
 
+**Filtering a list by claim state** — All, Available, Claimed, My claims — is
+a stronger vector than sorting by it would be. A filter decides which items
+appear at all, so if an owner could pick "Available" on their own list, the
+items that vanished would be exactly the claimed ones. So it exists for buyers
+only, and the owner gets it in no form: not hidden, not disabled, not as a
+`show` parameter that quietly does nothing visible.
+
+- **Only the viewer branch reads it.** `?show=` is parsed by
+  `model.ParseItemFilter` into a closed set, and `view.Builder.BuildListPage`
+  applies it after its owner branch has already returned. An owner's page never
+  has a filter set, so it renders the same bytes whatever is in the URL.
+- **It is filtering, not querying.** `ListPage.ShownItems` is `ViewerItems`
+  narrowed in package view; no new claims query exists, and no template
+  conditional decides membership. `ViewerItems` itself stays whole, so
+  `Progress()` and the claim bar report the same numbers under every filter.
+- **The control is in the viewer branch of the template only**, next to the
+  claim bar, and carries the `claim-filter` class.
+
+`claimCanaries` carries `claim-filter`, so `TestOwnerBlindnessAcrossAllRoutes`
+fails if the control is ever rendered for an owner.
+`TestOwnerResponsesUnchangedByClaims` fetches the owner's list with every `show`
+value under every sort order, before and after claims exist, and requires each
+to match itself and the same sort without `show`. `TestClaimFilterIsShownToABuyer`
+and `TestClaimFilterBuckets` are the counterparts proving a buyer does get the
+control and that each filter includes and excludes the right items.
+
 ## The leaks that are accepted, and why
 
 **Reducing quantity below the claimed count is refused.** The owner is told

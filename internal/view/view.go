@@ -110,6 +110,47 @@ type ListPage struct {
 	// Sort is the order the items are in, so the page can show which one is
 	// active and an action can return to the same view.
 	Sort model.ItemSort
+	// Filter is the claim-state filter a non-owner chose. It is only ever set
+	// on the viewer branch of BuildListPage; an owner's page always carries
+	// FilterAll, because the owner branch never looks at the parameter.
+	Filter model.ItemFilter
+	// ShownItems is ViewerItems narrowed by Filter, which is what the page
+	// draws. ViewerItems itself stays complete so Progress agrees with the
+	// dashboard whatever filter is in the URL.
+	ShownItems []ViewerItemView
+}
+
+// Matches reports whether a viewer's item belongs under a claim filter.
+//
+// Available counts the way Progress does: a live item with anything left to
+// claim, partly claimed or not. Claimed is the rest of the live items plus the
+// removed ones the viewer had claimed. Mine is anything the viewer holds a
+// claim on, removed or not.
+func (v ViewerItemView) Matches(f model.ItemFilter) bool {
+	switch f {
+	case model.FilterAvailable:
+		return !v.Removed && v.Available > 0
+	case model.FilterClaimed:
+		return v.Removed || v.ClaimedQty >= v.Quantity
+	case model.FilterMine:
+		return v.MyQty > 0
+	default:
+		return true
+	}
+}
+
+// filterViewerItems returns the items that match f, in their existing order.
+func filterViewerItems(items []ViewerItemView, f model.ItemFilter) []ViewerItemView {
+	if f == model.FilterAll {
+		return items
+	}
+	out := make([]ViewerItemView, 0, len(items))
+	for _, it := range items {
+		if it.Matches(f) {
+			out = append(out, it)
+		}
+	}
+	return out
 }
 
 // Progress is the claimed-vs-total summary of a list, as a non-owning viewer is
@@ -172,9 +213,10 @@ func (p *ListPage) Progress() *Progress {
 }
 
 // BuildListPage assembles the list view for one viewer, in the order they asked
-// for.
+// for. filter narrows a non-owner's view by claim state; the owner branch
+// returns before it is ever looked at.
 func (b *Builder) BuildListPage(ctx context.Context, list *model.List, viewer *model.User,
-	sort model.ItemSort) (*ListPage, error) {
+	sort model.ItemSort, filter model.ItemFilter) (*ListPage, error) {
 
 	owner, err := b.st.UserByID(ctx, list.OwnerID)
 	if err != nil {
@@ -239,6 +281,10 @@ func (b *Builder) BuildListPage(ctx context.Context, list *model.List, viewer *m
 		v.Removed = true
 		page.ViewerItems = append(page.ViewerItems, v)
 	}
+
+	// Viewer branch only: the filter is claim-derived (plan §3.2).
+	page.Filter = filter
+	page.ShownItems = filterViewerItems(page.ViewerItems, filter)
 	return page, nil
 }
 

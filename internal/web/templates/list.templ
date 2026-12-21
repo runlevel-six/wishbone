@@ -40,11 +40,17 @@ templ ListView(p Page, d ListPageData) {
 			if len(d.Page.ViewerItems) == 0 {
 				<p class="muted">This list is empty right now.</p>
 			}
-			if len(d.Page.ViewerItems) > 1 {
-				@sortBar(d)
+			if len(d.Page.ViewerItems) > 0 {
+				@viewerBar(d)
+			}
+			if len(d.Page.ViewerItems) > 0 && len(d.Page.ShownItems) == 0 {
+				<p class="muted">
+					Nothing on this list matches that filter.
+					<a href={ templ.SafeURL(clearFilterURL(d.Page.List.ID, d.Page.Sort)) }>Show everything</a>
+				</p>
 			}
 			<ul class="items">
-				for _, it := range d.Page.ViewerItems {
+				for _, it := range d.Page.ShownItems {
 					@ViewerItemCard(p, it)
 				}
 			</ul>
@@ -72,6 +78,38 @@ templ sortBar(d ListPageData) {
 		if d.Page.IsOwner && !reorderable(d.Page.Sort) {
 			<span class="muted small">Switch back to list order to move items up and down.</span>
 		}
+	</form>
+}
+
+// viewerBar is the sort bar as a non-owner gets it: the same GET form with a
+// claim filter added, so sort and filter combine in the URL and each keeps the
+// other. It only exists in the viewer's branch of ListView, because every key
+// the filter uses is claim state (plan §3.2). The sort select keeps its own
+// rule (more than one item); the filter is offered whenever the unfiltered list
+// has anything on it, so an empty filter can always be undone.
+templ viewerBar(d ListPageData) {
+	<form class="sortbar" method="get" action={ "/lists/" + d.Page.List.ID }>
+		if len(d.Page.ViewerItems) > 1 {
+			<label class="inline-label">
+				Sort
+				<select name="sort" data-autosubmit>
+					for _, o := range sortOptions() {
+						<option value={ string(o.Value) } selected?={ d.Page.Sort == o.Value }>{ o.Label }</option>
+					}
+				</select>
+			</label>
+		} else {
+			<input type="hidden" name="sort" value={ string(d.Page.Sort) }/>
+		}
+		<label class="inline-label claim-filter">
+			Show
+			<select name="show" data-autosubmit>
+				for _, o := range filterOptions() {
+					<option value={ string(o.Value) } selected?={ d.Page.Filter == o.Value }>{ o.Label }</option>
+				}
+			</select>
+		</label>
+		<button class="button small" type="submit">Apply</button>
 	</form>
 }
 

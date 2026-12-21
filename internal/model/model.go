@@ -114,6 +114,39 @@ func ParseItemSort(s string) ItemSort {
 	}
 }
 
+// ItemFilter narrows a list down by claim state, as a non-owning viewer reads
+// it. Like ItemSort it is request-scoped and carried in the query string (as
+// "show"), never stored.
+//
+// Unlike ItemSort every key it uses is claim-derived, which is exactly what
+// plan §3.2 forbids showing a list's owner: the items that vanished under
+// "available" would be the claimed ones. It is therefore only ever parsed and
+// applied on the viewer's side; see docs/explanation/owner-blindness.md.
+type ItemFilter string
+
+const (
+	// FilterAll shows everything, the default.
+	FilterAll       ItemFilter = ""
+	FilterAvailable ItemFilter = "available"
+	FilterClaimed   ItemFilter = "claimed"
+	FilterMine      ItemFilter = "mine"
+)
+
+// ParseItemFilter accepts one of the known filters and answers FilterAll for
+// everything else, so nothing a reader supplies is used directly.
+func ParseItemFilter(s string) ItemFilter {
+	switch ItemFilter(strings.TrimSpace(s)) {
+	case FilterAvailable:
+		return FilterAvailable
+	case FilterClaimed:
+		return FilterClaimed
+	case FilterMine:
+		return FilterMine
+	default:
+		return FilterAll
+	}
+}
+
 // NewID returns a UUIDv7 string: time-sortable, no sequence coordination.
 func NewID() string {
 	id, err := uuid.NewV7()
