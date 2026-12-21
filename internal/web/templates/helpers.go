@@ -242,6 +242,32 @@ func sortOptions() []SortOption {
 	}
 }
 
+// FilterOption is one entry in a non-owner's claim filter.
+type FilterOption struct {
+	Value model.ItemFilter
+	Label string
+}
+
+// filterOptions lists the claim filters, All first. Only the viewer's branch of
+// the list page ever draws them.
+func filterOptions() []FilterOption {
+	return []FilterOption{
+		{model.FilterAll, "All"},
+		{model.FilterAvailable, "Available"},
+		{model.FilterClaimed, "Claimed"},
+		{model.FilterMine, "My claims"},
+	}
+}
+
+// clearFilterURL is the same list in the same order with the filter dropped.
+func clearFilterURL(listID string, sort model.ItemSort) string {
+	u := "/lists/" + listID
+	if sort != model.SortManual && sort != "" {
+		u += "?sort=" + url.QueryEscape(string(sort))
+	}
+	return u
+}
+
 // reorderable reports whether the up and down arrows mean anything in this
 // order. They move an item within the owner's stored order, so under any other
 // sort they would shuffle something the reader cannot see.

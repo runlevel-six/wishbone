@@ -109,7 +109,10 @@ func (s *Server) handleViewList(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	page, err := s.vb.BuildListPage(ctx, l, u, model.ParseItemSort(r.URL.Query().Get("sort")))
+	// The claim filter is parsed here but only applied on BuildListPage's
+	// viewer branch; an owner's page never reads it (plan §3.2).
+	q := r.URL.Query()
+	page, err := s.vb.BuildListPage(ctx, l, u, model.ParseItemSort(q.Get("sort")), model.ParseItemFilter(q.Get("show")))
 	if err != nil {
 		s.fail(w, r, err)
 		return

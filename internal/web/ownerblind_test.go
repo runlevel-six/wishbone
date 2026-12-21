@@ -29,6 +29,9 @@ func claimCanaries(h *harness) map[string]string {
 		// arrive without anyone thinking to add it here.
 		"claim-bar":       "the claimed-vs-total bar",
 		"still available": "the claimed-vs-total counter",
+		// The buyer-only filter by claim state. Again the markup class, not
+		// the labels: "All" and "Available" are ordinary words.
+		"claim-filter": "the claim-state filter",
 	}
 	for k, v := range claimDataCanaries(h) {
 		c[k] = v
@@ -122,13 +125,32 @@ func TestOwnerResponsesUnchangedByClaims(t *testing.T) {
 		"/lists/" + h.list.ID + "?sort=added-new",
 		"/lists/" + h.list.ID + "?sort=added-old",
 		"/lists/" + h.list.ID + "?sort=category",
-		"/items/" + h.item.ID + "/edit",
+	}
+	// The buyer-only claim filter under every order, including the default. The
+	// owner branch must ignore "show" altogether, so each of these has to match
+	// the same sort without it as well as itself before claims existed.
+	withoutShow := map[string]string{}
+	for _, sort := range []string{"", "manual", "price-asc", "price-desc", "added-new", "added-old", "category"} {
+		bare := "/lists/" + h.list.ID
+		prefix := bare + "?"
+		if sort != "" {
+			bare += "?sort=" + sort
+			prefix = bare + "&"
+		}
+		for _, show := range []string{"available", "claimed", "mine", "bogus", ""} {
+			p := prefix + "show=" + show
+			paths = append(paths, p)
+			withoutShow[p] = bare
+		}
+	}
+	paths = append(paths,
+		"/items/"+h.item.ID+"/edit",
 		"/claims",
 		"/admin",
 		// Prose, and it has to stay prose: a help page that grew a line about the
 		// reader's own lists would be a claim channel like any other.
 		"/help",
-	}
+	)
 
 	before := map[string]string{}
 	for _, p := range paths {
@@ -137,6 +159,14 @@ func TestOwnerResponsesUnchangedByClaims(t *testing.T) {
 			t.Fatalf("GET %s before claims: status %d", p, rec.Code)
 		}
 		before[p] = rec.Body.String()
+	}
+	for p, bare := range withoutShow {
+		if _, ok := before[bare]; !ok {
+			before[bare] = h.get(bare, h.ownerSession).Body.String()
+		}
+		if before[p] != before[bare] {
+			t.Errorf("GET %s differs from %s for the owner; the owner branch must ignore show", p, bare)
+		}
 	}
 
 	h.addClaims()
@@ -151,6 +181,11 @@ func TestOwnerResponsesUnchangedByClaims(t *testing.T) {
 			t.Errorf("GET %s changed once the item was claimed (%d bytes -> %d bytes); "+
 				"the owner can infer claim state from the difference",
 				p, len(before[p]), len(after))
+		}
+		if bare, ok := withoutShow[p]; ok {
+			if without := h.get(bare, h.ownerSession).Body.String(); after != without {
+				t.Errorf("GET %s differs from %s for the owner after claims", p, bare)
+			}
 		}
 	}
 }
