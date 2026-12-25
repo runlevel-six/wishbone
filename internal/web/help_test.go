@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"wishbone/internal/config"
 )
 
 // The help page (templates.Help) is the app explaining itself to the family
@@ -106,7 +108,7 @@ func TestHelpLinksInTheAppAllLand(t *testing.T) {
 	// Fetching on and an admin reader, because that is the configuration in which
 	// every section of the page renders. Whether each section is present in the
 	// others is TestHelpFollowsTheConfiguration's business.
-	h := newHarnessOpt(t, true)
+	h := newHarnessOpt(t, true, withBarcode)
 	ids := map[string]bool{}
 	for _, id := range idsIn(helpBody(t, h, h.ownerSession)) {
 		ids[id] = true
@@ -141,15 +143,18 @@ func TestHelpHasNoDanglingLinksOfItsOwn(t *testing.T) {
 		name    string
 		fetch   bool
 		session func(h *harness) string
+		opts    []func(*config.Config)
 	}{
-		{"lookup on, admin", true, func(h *harness) string { return h.ownerSession }},
-		{"lookup on, not admin", true, func(h *harness) string { return h.claimerSession }},
-		{"lookup off, admin", false, func(h *harness) string { return h.ownerSession }},
-		{"lookup off, not admin", false, func(h *harness) string { return h.claimerSession }},
-		{"nobody signed in", true, func(h *harness) string { return "" }},
+		{"lookup on, admin", true, func(h *harness) string { return h.ownerSession }, nil},
+		{"lookup on, not admin", true, func(h *harness) string { return h.claimerSession }, nil},
+		{"lookup off, admin", false, func(h *harness) string { return h.ownerSession }, nil},
+		{"lookup off, not admin", false, func(h *harness) string { return h.claimerSession }, nil},
+		{"nobody signed in", true, func(h *harness) string { return "" }, nil},
+		{"barcode on, lookup on", true, func(h *harness) string { return "" }, []func(*config.Config){withBarcode}},
+		{"barcode on, lookup off", false, func(h *harness) string { return "" }, []func(*config.Config){withBarcode}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			h := newHarnessOpt(t, c.fetch)
+			h := newHarnessOpt(t, c.fetch, c.opts...)
 			body := helpBody(t, h, c.session(h))
 
 			ids := map[string]bool{}
@@ -170,7 +175,7 @@ func TestHelpHasNoDanglingLinksOfItsOwn(t *testing.T) {
 // checked against the page that actually renders it, so a change to one and not
 // the other fails here rather than in front of the family.
 func TestHelpNamesTheControlsAsTheyAreLabeled(t *testing.T) {
-	h := newHarnessOpt(t, true)
+	h := newHarnessOpt(t, true, withBarcode)
 	h.addClaims()
 	h.mkList(h.owner.ID, "Somewhere else") // so the owner's cards offer "Move to"
 
@@ -185,6 +190,9 @@ func TestHelpNamesTheControlsAsTheyAreLabeled(t *testing.T) {
 		{"Start from a link", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Look it up", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Notes for whoever buys it", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
+		{"Start from a barcode", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
+		{"Scan a barcode", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
+		{"Look up barcode", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Take a photo", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Choose a picture", "/lists/" + h.list.ID + "/items/new", h.ownerSession},
 		{"Move to", "/lists/" + h.list.ID, h.ownerSession},
@@ -211,7 +219,7 @@ func TestHelpNamesTheControlsAsTheyAreLabeled(t *testing.T) {
 }
 
 // TestHelpIsTheSameForEveryReader is the property that keeps the help page out of
-// the owner-blindness argument. It renders from prose and two configuration
+// the owner-blindness argument. It renders from prose and three configuration
 // facts, so two people signed in as different accounts get the same page — and
 // the only thing that varies at all is the extra section for an administrator,
 // which is about their own tools and nobody's data.
@@ -251,7 +259,7 @@ func TestHelpIsTheSameForEveryReader(t *testing.T) {
 	}
 }
 
-// TestHelpDescribesThisInstance: the two facts the page is allowed to know.
+// TestHelpDescribesThisInstance: the three facts the page is allowed to know.
 //
 // The share-target address is the one thing on the page nobody could work out for
 // themselves — building the iPhone shortcut means typing this exact URL — so it

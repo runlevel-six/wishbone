@@ -1,4 +1,5 @@
-// Wishbone's only script beyond htmx. Behavior is attached from data
+// The script every page loads beyond htmx; barcode.js joins it on the add-item
+// form when the scanner is enabled. Behavior is attached from data
 // attributes rather than inline handlers so the CSP can forbid inline script.
 (function () {
 	"use strict";

@@ -12,6 +12,7 @@ internal/view        OwnerItemView vs ViewerItemView — the second chokepoint
 internal/auth        argon2id, tokens, CSRF, rate limiting
 internal/fetch       the address-guarded HTTP client
 internal/extract     URL normalization, extractor chain, soft-404 guard
+internal/barcode     barcode validation and the UPCitemdb lookup client
 internal/imgstore    fetch, re-encode, content-address, resize
 internal/categories  per-category field schema and validation
 internal/web         router, middleware, handlers, templates, static assets

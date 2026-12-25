@@ -87,6 +87,7 @@ func (s *Server) handleHelp(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, http.StatusOK, templates.Help(s.page(w, r, "Help"), templates.HelpData{
 		ShareTargetURL: s.baseURL(r) + "/share-target",
 		FetchEnabled:   s.ex.Enabled(),
+		BarcodeEnabled: s.barcodes != nil,
 	}))
 }
 

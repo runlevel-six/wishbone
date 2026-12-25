@@ -121,7 +121,7 @@ metadata, because product pages do not carry a reliable category signal.
 | `quantity` | INTEGER | `>= 1` |
 | `claimed_qty` | INTEGER | `>= 0` and `<= quantity`, enforced by CHECK |
 | `attributes` | TEXT | JSON object, validated against the category schema |
-| `field_sources` | TEXT | JSON: field → `user`, `shopify`, `jsonld`, `microdata`, `og`, `sidecar` |
+| `field_sources` | TEXT | JSON: field → `user`, `shopify`, `jsonld`, `microdata`, `og`, `sidecar`, `url`, `barcode` |
 | `link_status` | TEXT | `unknown`, `ok`, `suspect`, `dead` |
 | `link_checked_at` | TEXT NULL | |
 | `sort_order` | INTEGER | Display order within `list_id`; never claim-derived. A reader may sort a list by price, added date or category instead, which is a request-scoped view option (`?sort=`) and is stored nowhere |

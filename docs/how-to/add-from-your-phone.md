@@ -84,6 +84,31 @@ is sent, and every photo is stored the right way up. If a picture still cannot
 be used, the item is saved without it and the message at the top of the list
 says why.
 
+## Scan a barcode
+
+Holding the thing itself, with no link to paste? If whoever runs your Wishbone
+has [turned the scanner on](../reference/configuration.md#barcode-scanner), the
+add-item form has a **Start from a barcode** card:
+
+1. Tap **Scan a barcode** and allow the camera when the phone asks.
+2. Hold the barcode steady in the picture. The camera turns itself off as soon as
+   the number is read. **Cancel** turns it off sooner.
+3. Check that it found the right item, including size and color. Add a price or
+   a link if you have one, pick a category, and save. Nothing is added before
+   that.
+
+No camera, or would rather not allow it? Type the digits printed under the bars,
+including the small ones at either end, and tap **Look up barcode**.
+
+If eight digits could be two kinds of barcode, or several products share a
+number, Wishbone asks which you mean. If nothing is found, or the free service's
+daily allowance is used up, the message says so and the form still works by hand.
+
+**What is sent.** The camera image stays on the phone, which reads the barcode
+itself. The number alone goes from the Wishbone server to
+[UPCitemdb](https://www.upcitemdb.com/), a public product database, without
+saying who asked.
+
 ## What is deliberately not cached
 
 The installed app registers a service worker, which is what makes it

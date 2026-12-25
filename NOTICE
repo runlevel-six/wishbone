@@ -14,6 +14,54 @@ htmx 2.0.6 (internal/web/static/htmx.min.js)
   Vendored rather than loaded from a CDN: the app must work with no external
   network dependency, and the CSP forbids third-party script origins.
 
+zxing-wasm 3.1.9, reader only
+  internal/web/static/zxing_reader.js     (npm: dist/iife/reader/index.js)
+    sha256 456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057
+  internal/web/static/zxing_reader.wasm   (npm: dist/reader/zxing_reader.wasm)
+    sha256 98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1
+  https://github.com/Sec-ant/zxing-wasm
+  https://registry.npmjs.org/zxing-wasm/-/zxing-wasm-3.1.9.tgz
+  Both files are unmodified and must be replaced together: each release's
+  script works only with its own wasm. The wasm checksum is also the one the
+  script exports as ZXING_WASM_SHA256.
+  Used by the optional barcode scanner. Served from /static/ and fetched only
+  when a scan starts; the script's default CDN address is overridden.
+
+  They contain code under these licenses, as listed in the package's README:
+
+  zxing-wasm                MIT — Copyright (c) 2023 Ze-Zheng Wu
+  zxing-wasm's src/cpp/ZXingWasm.cpp
+                            Apache License 2.0
+  zxing-cpp                 Apache License 2.0 (the text is in LICENSE)
+    https://github.com/zxing-cpp/zxing-cpp
+    built from commit 16f1d281f280700abb73ea14b16f6af197a98a09
+  zint                      BSD 3-Clause
+    https://sourceforge.net/projects/zint/
+    listed by the package for the project as a whole, which also builds the
+    barcode writer that is not vendored here
+
+  The MIT License, for zxing-wasm:
+
+    Copyright (c) 2023 Ze-Zheng Wu
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
 --------------------------------------------------------------------------------
 Separate processes (not linked, not distributed as part of this binary)
 --------------------------------------------------------------------------------

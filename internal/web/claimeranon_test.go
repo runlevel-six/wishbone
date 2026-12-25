@@ -23,7 +23,7 @@ func TestClaimerNameHiddenFromOtherViewersAcrossAllRoutes(t *testing.T) {
 	for _, rt := range routes {
 		rt := rt
 		t.Run(rt.method+" "+rt.pattern, func(t *testing.T) {
-			h := newHarness(t)
+			h := newHarnessOpt(t, false, withBarcode)
 			h.addClaims()
 
 			target := h.fill(rt.pattern)

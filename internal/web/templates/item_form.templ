@@ -27,6 +27,9 @@ templ ItemForm(p Page, f ItemFormData) {
 				</p>
 			</section>
 		}
+		if f.BarcodeEnabled && f.ItemID == "" {
+			@BarcodeCard(p, f)
+		}
 		@ItemFormBody(p, f)
 	}
 }
@@ -36,6 +39,9 @@ templ ItemForm(p Page, f ItemFormData) {
 templ ItemFormBody(p Page, f ItemFormData) {
 	<form id="item-form" class="card stack" method="post" action={ formAction(f) } enctype="multipart/form-data">
 		<input type="hidden" name="csrf_token" value={ p.CSRF }/>
+		if f.Barcode != nil {
+			@barcodeNotice(f.ListID, *f.Barcode)
+		}
 		if f.FetchError != "" {
 			<div class="flash flash-warn">
 				Could not read that page ({ f.FetchError }). Fill in whatever you know — a
@@ -170,9 +176,10 @@ templ ItemFormBody(p Page, f ItemFormData) {
 			// The link box above takes the cursor when it is the obvious first
 			// move. Focus falls here instead when there is no link box (editing,
 			// or lookup switched off) or once a lookup has run and the fields
-			// are worth checking.
+			// are worth checking. Never after a barcode lookup: the message above
+			// is the thing to read, and a phone's keyboard would cover it.
 			<input type="text" name="title" value={ f.Title } required maxlength="200"
-				autofocus?={ f.ItemID != "" || !f.FetchEnabled || f.Extracted }/>
+				autofocus?={ f.Barcode == nil && (f.ItemID != "" || !f.FetchEnabled || f.Extracted) }/>
 			if f.TitleGuessed {
 				<span class="hint">
 					Read out of the link itself, because the page could not be read — so it is a
@@ -249,8 +256,12 @@ templ ItemFormBody(p Page, f ItemFormData) {
 				@pictureInput("Take a photo", "camera-only", true)
 				@pictureInput("Choose a picture", "", false)
 			</div>
-			if f.ImageURL != "" {
+			if f.ImageURL != "" && f.Barcode == nil {
 				<span class="hint">A picture from the page will be saved with the item, unless you pick one.</span>
+			}
+			// With fetching off the save skips the picture, so do not promise it.
+			if f.ImageURL != "" && f.Barcode != nil && f.FetchEnabled {
+				<span class="hint">A picture was found and Wishbone will try to save it with the item, unless you pick one.</span>
 			}
 		</fieldset>
 		if f.ImageURL != "" {

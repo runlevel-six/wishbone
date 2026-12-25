@@ -228,7 +228,46 @@ type ItemFormData struct {
 	// arriving from a phone's share sheet.
 	AutoLookup bool
 
+	// BarcodeEnabled says whether the barcode card exists here. Barcode is what
+	// a barcode lookup came to, nil when there has not been one.
+	BarcodeEnabled bool
+	Barcode        *BarcodeOutcome
+
 	Errors map[string]string
+}
+
+// BarcodeStatus is the way a barcode lookup ended. Each has its own message.
+type BarcodeStatus string
+
+const (
+	BarcodeFound     BarcodeStatus = "found"
+	BarcodeInvalid   BarcodeStatus = "invalid"
+	BarcodeAmbiguous BarcodeStatus = "ambiguous"
+	BarcodeSeveral   BarcodeStatus = "several"
+	BarcodeNotFound  BarcodeStatus = "not-found"
+	BarcodeQuota     BarcodeStatus = "quota"
+	BarcodeTooMany   BarcodeStatus = "too-many"
+	BarcodeFailed    BarcodeStatus = "failed"
+)
+
+// BarcodeOutcome is what the form says about a barcode lookup.
+type BarcodeOutcome struct {
+	Status BarcodeStatus
+	// Digits and Format repeat the question, for the buttons that ask it again
+	// with one more thing settled.
+	Digits string
+	Format string
+	// Choices are the products sharing the number, when there are several.
+	Choices []BarcodeChoice
+	// Wait says roughly when a spent quota comes back.
+	Wait string
+}
+
+// BarcodeChoice is one of several products carrying the same number.
+type BarcodeChoice struct {
+	Key    string
+	Title  string
+	Detail string
 }
 
 // FoundDetails carries a held-back extraction through the warning and back to
@@ -260,7 +299,7 @@ type FoundDetails struct {
 
 // HelpData is everything the help page is allowed to know.
 //
-// Two facts about this instance, and no data belonging to anybody. The page is
+// Three facts about this instance, and no data belonging to anybody. The page is
 // prose; these are here because prose that describes a box which is not on the
 // screen, or tells somebody to type a host they would have to guess, is worse
 // than no help at all.
@@ -271,6 +310,8 @@ type HelpData struct {
 	// FetchEnabled says whether link lookup exists here. With it off, the whole
 	// "start from a link" story describes a box that is not there.
 	FetchEnabled bool
+	// BarcodeEnabled is the same for the barcode card.
+	BarcodeEnabled bool
 }
 
 // ShareListOption is one destination offered for a shared link.

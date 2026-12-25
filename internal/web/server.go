@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"wishbone/internal/auth"
+	"wishbone/internal/barcode"
 	"wishbone/internal/config"
 	"wishbone/internal/extract"
 	"wishbone/internal/imgstore"
@@ -33,11 +34,16 @@ type Server struct {
 
 	// oidc is nil unless single sign-on is configured.
 	oidc *oidcClient
+	// barcodes is nil unless the barcode scanner is enabled.
+	barcodes *barcode.Client
 	// csp is the Content-Security-Policy header, fixed at startup.
 	csp string
 
 	userLimiter *auth.Limiter
 	ipLimiter   *auth.Limiter
+	// barcodeLimiter keeps one person from spending the whole instance's daily
+	// allowance of barcode lookups.
+	barcodeLimiter *auth.Limiter
 
 	router chi.Router
 }
@@ -62,11 +68,20 @@ func NewServer(cfg *config.Config, st *store.Store, ex *extract.Service, img *im
 		// online guessing is hopeless.
 		userLimiter: auth.NewLimiter(8, 15*time.Minute),
 		ipLimiter:   auth.NewLimiter(30, 15*time.Minute),
+		// Enough to scan a shelf's worth in one go; 100 a day is everybody's.
+		barcodeLimiter: auth.NewLimiter(20, time.Hour),
 	}
 	if cfg.OIDCEnabled() {
 		s.oidc = newOIDCClient(cfg)
 	}
-	s.csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; " +
+	scriptSrc := "'self'"
+	if cfg.BarcodeEnabled {
+		s.barcodes = barcode.New(barcode.Options{})
+		// Lets the barcode decoder's WebAssembly compile. It does not allow
+		// eval, which is what 'unsafe-eval' would add.
+		scriptSrc += " 'wasm-unsafe-eval'"
+	}
+	s.csp = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src " + scriptSrc + "; " +
 		"form-action " + cspFormAction(cfg) + "; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
 	s.routes()
 	return s
@@ -82,6 +97,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (s *Server) SweepLimiters() {
 	s.userLimiter.Sweep()
 	s.ipLimiter.Sweep()
+	s.barcodeLimiter.Sweep()
 }
 
 func (s *Server) routes() {
@@ -166,6 +182,9 @@ func (s *Server) routes() {
 		r.Post("/lists/{listID}/items", s.handleCreateItem)
 		r.Post("/lists/{listID}/items/preview", s.handlePreviewItem)
 		r.Post("/lists/{listID}/items/preview/accept", s.handleAcceptSuspectPreview)
+		if s.barcodes != nil {
+			r.Post("/lists/{listID}/items/preview/barcode", s.handlePreviewBarcode)
+		}
 
 		r.Get("/items/{itemID}/edit", s.handleEditItemForm)
 		r.Post("/items/{itemID}", s.handleUpdateItem)

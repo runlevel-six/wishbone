@@ -75,6 +75,12 @@ authentication, it will fetch anything it is asked to, and it does its own
 outbound requests without any of the above. Its containment is that nothing
 outside its own pod can reach it.
 
+The optional barcode lookup has a third client of its own, in
+`internal/barcode`. It needs no address guard because nobody chooses where it
+connects: the host is a constant, redirects are refused, and only validated
+digits go into the query. The picture address it brings back is another matter,
+and goes through the guarded client like any other.
+
 ## Defense in depth, clearly labeled
 
 The deployment ships an egress `NetworkPolicy` that carves the private ranges

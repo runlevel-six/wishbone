@@ -75,7 +75,7 @@ func TestOwnerBlindnessAcrossAllRoutes(t *testing.T) {
 		t.Run(rt.method+" "+rt.pattern, func(t *testing.T) {
 			// A fresh harness per route: several routes mutate state, and one
 			// test's DELETE must not hollow out the next test's fixtures.
-			h := newHarness(t)
+			h := newHarnessOpt(t, false, withBarcode)
 			h.addClaims()
 
 			target := h.fill(rt.pattern)
@@ -239,8 +239,12 @@ type route struct {
 // walkRoutes enumerates every route the router has registered.
 func walkRoutes(t *testing.T) []route {
 	t.Helper()
-	h := newHarness(t)
+	// With every optional route on, so that none of them escapes the walk.
+	return routesOf(t, newHarnessOpt(t, false, withBarcode))
+}
 
+func routesOf(t *testing.T, h *harness) []route {
+	t.Helper()
 	var routes []route
 	err := chi.Walk(h.srv.Router(),
 		func(method, pattern string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {

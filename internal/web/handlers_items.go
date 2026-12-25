@@ -41,13 +41,14 @@ func (s *Server) handleNewItemForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := templates.ItemFormData{
-		ListID:       l.ID,
-		Quantity:     1,
-		Categories:   opts,
-		CategoryID:   defaultCategoryID(opts),
-		Currency:     "USD",
-		FetchEnabled: s.ex.Enabled(),
-		Errors:       map[string]string{},
+		ListID:         l.ID,
+		Quantity:       1,
+		Categories:     opts,
+		CategoryID:     defaultCategoryID(opts),
+		Currency:       "USD",
+		FetchEnabled:   s.ex.Enabled(),
+		BarcodeEnabled: s.barcodes != nil,
+		Errors:         map[string]string{},
 	}
 
 	// Arriving from a phone share sheet: prefill the link and run the lookup
@@ -73,22 +74,23 @@ func (s *Server) handleEditItemForm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := templates.ItemFormData{
-		ListID:       l.ID,
-		ItemID:       it.ID,
-		Title:        it.Title,
-		URLRaw:       model.Deref(it.URLRaw),
-		URL:          model.Deref(it.URL),
-		Notes:        model.Deref(it.Notes),
-		Descr:        model.Deref(it.Description),
-		Price:        priceInput(it.PriceCents),
-		Currency:     model.Deref(it.Currency),
-		Quantity:     it.Quantity,
-		CategoryID:   model.Deref(it.CategoryID),
-		Categories:   opts,
-		FetchEnabled: s.ex.Enabled(),
-		Sources:      categories.Unmarshal(it.FieldSources),
-		LinkStatus:   it.LinkStatus,
-		Errors:       map[string]string{},
+		ListID:         l.ID,
+		ItemID:         it.ID,
+		Title:          it.Title,
+		URLRaw:         model.Deref(it.URLRaw),
+		URL:            model.Deref(it.URL),
+		Notes:          model.Deref(it.Notes),
+		Descr:          model.Deref(it.Description),
+		Price:          priceInput(it.PriceCents),
+		Currency:       model.Deref(it.Currency),
+		Quantity:       it.Quantity,
+		CategoryID:     model.Deref(it.CategoryID),
+		Categories:     opts,
+		FetchEnabled:   s.ex.Enabled(),
+		BarcodeEnabled: s.barcodes != nil,
+		Sources:        categories.Unmarshal(it.FieldSources),
+		LinkStatus:     it.LinkStatus,
+		Errors:         map[string]string{},
 	}
 	if f.CategoryID == "" {
 		f.CategoryID = defaultCategoryID(opts)
@@ -117,15 +119,16 @@ func (s *Server) handlePreviewItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := templates.ItemFormData{
-		ListID:       l.ID,
-		URLRaw:       raw,
-		Quantity:     1,
-		Currency:     "USD",
-		Categories:   opts,
-		CategoryID:   defaultCategoryID(opts),
-		FetchEnabled: s.ex.Enabled(),
-		Sources:      map[string]string{},
-		Errors:       map[string]string{},
+		ListID:         l.ID,
+		URLRaw:         raw,
+		Quantity:       1,
+		Currency:       "USD",
+		Categories:     opts,
+		CategoryID:     defaultCategoryID(opts),
+		FetchEnabled:   s.ex.Enabled(),
+		BarcodeEnabled: s.barcodes != nil,
+		Sources:        map[string]string{},
+		Errors:         map[string]string{},
 	}
 
 	if raw == "" {
@@ -269,20 +272,21 @@ func (s *Server) handleAcceptSuspectPreview(w http.ResponseWriter, r *http.Reque
 
 	raw := strings.TrimSpace(r.PostFormValue("found_url_raw"))
 	f := templates.ItemFormData{
-		ListID:       l.ID,
-		URLRaw:       raw,
-		Title:        clip(r.PostFormValue("found_title"), 200),
-		Descr:        clip(r.PostFormValue("found_description"), 4000),
-		Price:        clip(strings.TrimSpace(r.PostFormValue("found_price")), 40),
-		Currency:     clip(strings.ToUpper(strings.TrimSpace(r.PostFormValue("found_currency"))), 3),
-		ImageURL:     clip(strings.TrimSpace(r.PostFormValue("found_image_url")), 2000),
-		Quantity:     1,
-		Categories:   applyAttributeValues(opts, decodeStringMap(r.PostFormValue("found_attrs"))),
-		CategoryID:   defaultCategoryID(opts),
-		FetchEnabled: s.ex.Enabled(),
-		Sources:      decodeStringMap(r.PostFormValue("found_sources")),
-		Extracted:    true,
-		Accepted:     true,
+		ListID:         l.ID,
+		URLRaw:         raw,
+		Title:          clip(r.PostFormValue("found_title"), 200),
+		Descr:          clip(r.PostFormValue("found_description"), 4000),
+		Price:          clip(strings.TrimSpace(r.PostFormValue("found_price")), 40),
+		Currency:       clip(strings.ToUpper(strings.TrimSpace(r.PostFormValue("found_currency"))), 3),
+		ImageURL:       clip(strings.TrimSpace(r.PostFormValue("found_image_url")), 2000),
+		Quantity:       1,
+		Categories:     applyAttributeValues(opts, decodeStringMap(r.PostFormValue("found_attrs"))),
+		CategoryID:     defaultCategoryID(opts),
+		FetchEnabled:   s.ex.Enabled(),
+		BarcodeEnabled: s.barcodes != nil,
+		Sources:        decodeStringMap(r.PostFormValue("found_sources")),
+		Extracted:      true,
+		Accepted:       true,
 		// The item keeps the mark. Nothing about the page got better because
 		// the owner accepted it, and the list should still say so.
 		LinkStatus: acceptedLinkStatus(r.PostFormValue("found_link_status")),
@@ -722,19 +726,20 @@ func (s *Server) parseItemForm(w http.ResponseWriter, r *http.Request, listID, i
 			return in, false
 		}
 		f := templates.ItemFormData{
-			ListID:       listID,
-			ItemID:       itemID,
-			Title:        title,
-			URLRaw:       rawURL,
-			Notes:        notes,
-			Descr:        descr,
-			Price:        priceStr,
-			Currency:     currency,
-			Quantity:     qty,
-			CategoryID:   catID,
-			Categories:   applyAttributeValues(opts, submitted),
-			FetchEnabled: s.ex.Enabled(),
-			Errors:       errs,
+			ListID:         listID,
+			ItemID:         itemID,
+			Title:          title,
+			URLRaw:         rawURL,
+			Notes:          notes,
+			Descr:          descr,
+			Price:          priceStr,
+			Currency:       currency,
+			Quantity:       qty,
+			CategoryID:     catID,
+			Categories:     applyAttributeValues(opts, submitted),
+			FetchEnabled:   s.ex.Enabled(),
+			BarcodeEnabled: s.barcodes != nil,
+			Errors:         errs,
 		}
 		s.render(w, r, http.StatusBadRequest, templates.ItemForm(s.page(w, r, "Item"), f))
 		return in, false

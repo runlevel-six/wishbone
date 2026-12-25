@@ -70,7 +70,7 @@ provider never stops the app from starting or password sign-in from working.
 
 | Variable | Default | Description |
 |---|---|---|
-| `WISHBONE_FETCH_ENABLED` | `true` | Master switch for all outbound fetching, pages and images alike. `false` hides the link-lookup UI |
+| `WISHBONE_FETCH_ENABLED` | `true` | Master switch for fetching pages and images. Does not cover [barcode lookups](#barcode-scanner), which have their own. `false` hides the link-lookup UI |
 | `WISHBONE_FETCH_USER_AGENT` | a browser UA string | Sent with page and image requests |
 | `WISHBONE_FETCH_ACCEPT_LANGUAGE` | `en-US,en;q=0.9` | Sent with page and image requests. Set it to another language if you like, but not to nothing: a filter that answers 200 to this request answers 403 to the same one without this header, so an empty value falls back to the default. See [Extraction](extraction.md#when-a-retailer-inspects-the-handshake) |
 | `WISHBONE_FETCH_IMPERSONATE` | empty | `chrome` performs the TLS handshake with Chrome's ClientHello instead of Go's, for retailers that inspect it. Empty is off. An unknown value is a startup error, not a warning. See [Extraction](extraction.md#when-a-retailer-inspects-the-handshake) |
@@ -80,6 +80,49 @@ provider never stops the app from starting or password sign-in from working.
 Fixed in code, not configurable: 5s total request timeout, 2s dial timeout, 5
 redirects maximum, 64 KiB response headers, 2 MiB page bodies, 5 MiB images,
 `text/html` required for pages, `image/*` required for images.
+
+## Barcode scanner
+
+**Off by default, because it sends barcode numbers to a third party.** With it
+on, the add-item form can start from a product's barcode, scanned or typed.
+
+| Variable | Default | Description |
+|---|---|---|
+| `WISHBONE_BARCODE_ENABLED` | `false` | Master switch. `false` leaves out the card on the form, the lookup route and the change to the Content-Security-Policy. Independent of `WISHBONE_FETCH_ENABLED`, except that the product's picture is saved only when fetching is on too |
+
+What goes where:
+
+- **Camera images stay on the device.** The barcode is decoded in the page by a
+  copy of zxing-wasm served from `/static/`; no frame is ever uploaded.
+- **The barcode number goes to [UPCitemdb](https://www.upcitemdb.com/)**, from
+  the server, as `GET https://api.upcitemdb.com/prod/trial/lookup?upc=…`. No
+  account, list or name goes with it. The server needs outbound HTTPS to that
+  host.
+- Nothing is saved until the person submits the form.
+
+The free service needs no key and allows 100 requests a day for the whole
+instance. Fixed in code, not configurable: 5s timeout, 1 MiB answers, no
+redirects, no retries, one request at a time; matches remembered for 24 hours and
+not-found answers for 6, up to 300 of them, in memory; 20 lookups an hour per
+person, not counting remembered ones. When the service answers 429, nothing more
+is sent until the time it gave, or for 15 minutes if it gave none.
+
+A phone only offers its camera to a page served over `https`. Typing the digits
+works anywhere.
+
+### Content-Security-Policy
+
+Every response carries the same policy, fixed at startup:
+
+```
+default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self';
+form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+```
+
+Two settings change it, and nothing else does. `WISHBONE_BARCODE_ENABLED` adds
+`'wasm-unsafe-eval'` to `script-src`, which lets the page compile the decoder's
+WebAssembly and does not allow JavaScript `eval`. `WISHBONE_OIDC_ISSUER` adds the
+issuer's origin to `form-action`.
 
 ## Link health
 
