@@ -53,7 +53,7 @@ func newHarness(t *testing.T) *harness { return newHarnessOpt(t, false) }
 // newHarnessOpt builds the server with URL fetching on or off. No test ever
 // reaches the network — with fetching enabled the tests only render pages, and
 // the guarded dialer would refuse a loopback target anyway.
-func newHarnessOpt(t *testing.T, fetchEnabled bool) *harness {
+func newHarnessOpt(t *testing.T, fetchEnabled bool, opts ...func(*config.Config)) *harness {
 	t.Helper()
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -74,6 +74,9 @@ func newHarnessOpt(t *testing.T, fetchEnabled bool) *harness {
 		InviteTTL:     time.Hour,
 		SecureCookies: false,
 		FetchEnabled:  fetchEnabled,
+	}
+	for _, opt := range opts {
+		opt(cfg)
 	}
 
 	st := store.New(sqldb)

@@ -15,7 +15,7 @@ package templates
 //   - Quote the interface exactly. Somebody searching the page for the button
 //     in front of them has to find it, so a control is named the way it is
 //     labeled, down to the apostrophe.
-//   - Nothing here reads anybody's data. The page is prose plus two facts about
+//   - Nothing here reads anybody's data. The page is prose plus three facts about
 //     how this instance is configured, which is what makes it safe to serve to
 //     a reader who is not signed in — and what makes it impossible for a help
 //     page to become a claim leak. TestHelpIsTheSameForEveryReader holds the
@@ -46,6 +46,9 @@ templ Help(p Page, d HelpData) {
 				// worse than a missing one.
 				if d.FetchEnabled {
 					<li><a href="#link-lookup">The link did not fill the fields in</a></li>
+				}
+				if d.BarcodeEnabled {
+					<li><a href="#barcode">Scan a barcode</a></li>
 				}
 				<li><a href="#phone">Add things from your phone</a></li>
 				<li><a href="#lists">Make a list, and choose who can see it</a></li>
@@ -85,11 +88,23 @@ templ Help(p Page, d HelpData) {
 						<strong>Share it from your phone.</strong> See <a href="#phone">adding things from your phone</a>.
 					</li>
 				</ul>
+			} else if d.BarcodeEnabled {
+				<p>
+					Reading product pages is switched off on this Wishbone, so an item is typed in,
+					or started from its barcode. That costs you a minute and nothing else: an item
+					is an item however it arrived.
+				</p>
 			} else {
 				<p>
 					Reading product pages is switched off on this Wishbone, so every item is typed
 					in. That costs you a minute and nothing else: an item is an item however it
 					arrived.
+				</p>
+			}
+			if d.BarcodeEnabled {
+				<p>
+					Holding the thing itself, with no link to paste? See
+					<a href="#barcode">scanning a barcode</a>.
 				</p>
 			}
 			<p>The fields worth knowing about:</p>
@@ -229,6 +244,58 @@ templ Help(p Page, d HelpData) {
 					not a page that only exists behind a sign-in — a shop's basket or an order
 					confirmation cannot be read by anyone but you.
 				</p>
+			</section>
+		}
+		if d.BarcodeEnabled {
+			<section class="card help" id="barcode">
+				<h2>Scan a barcode</h2>
+				<p>
+					On the add-item form, under <strong>Start from a barcode</strong>, click
+					<strong>Scan a barcode</strong> and hold the packet steady in front of the camera.
+					Or type the digits printed under the bars and click
+					<strong>Look up barcode</strong>, which needs no camera at all. Include the small
+					digits at either end.
+				</p>
+				<p>
+					Wishbone fills in a name, a description and often a picture, and stops there.
+					Nothing is added until you save the form. Check that it is the right item first,
+					including size and color: the details come from a public database that is
+					sometimes wrong. The price and the link are left empty on purpose, because the
+					prices it knows are old ones.
+				</p>
+				<h3 id="barcode-privacy">What is sent, and to whom</h3>
+				<p>
+					The picture from the camera never leaves your device; the barcode is read right
+					there. Only the number is sent on, by Wishbone rather than by your phone, to a
+					service called UPCitemdb. It is not told who you are or what list this is for.
+				</p>
+				<h3 id="barcode-camera">The camera does not start</h3>
+				<p>
+					Your browser asks before a site may use the camera. When that was refused, allow
+					it again in the browser's settings for this site, or just type the digits. The
+					camera also needs an https address, and it stops as soon as a barcode is read or
+					you close the window.
+				</p>
+				<h3 id="barcode-nothing">It asks a question, or finds nothing</h3>
+				<ul>
+					<li>
+						<strong>Eight digits</strong> can be two different kinds of barcode. When both
+						are possible, Wishbone asks which one it is.
+					</li>
+					<li>
+						<strong>More than one product</strong> sometimes uses the same number. Pick the
+						one you are holding.
+					</li>
+					<li>
+						<strong>No product was found</strong> means the database does not know it. Shop
+						own-brands and handmade things are often missing.
+					</li>
+					<li>
+						<strong>Lookups are used up for now</strong> means everybody here together has
+						used what the free service allows. It comes back within a day.
+					</li>
+				</ul>
+				<p>In every one of those cases the form still works by hand.</p>
 			</section>
 		}
 		<section class="card help" id="phone">
@@ -529,6 +596,10 @@ templ Help(p Page, d HelpData) {
 				Tell whoever runs this Wishbone — it is a small app run by somebody you know, not a
 				company. Nothing here is sent anywhere else: no email, no analytics, and no shop
 				ever learns who was looking at it.
+				if d.BarcodeEnabled {
+					The one exception is the number of a barcode you look up, which goes to
+					<a href="#barcode-privacy">UPCitemdb without your name</a>.
+				}
 			</p>
 		</section>
 	}

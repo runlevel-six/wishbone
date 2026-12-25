@@ -16,6 +16,21 @@ func oidcEnv(t *testing.T, kv map[string]string) {
 	}
 }
 
+func TestBarcodeIsOffByDefaultAndIndependent(t *testing.T) {
+	oidcEnv(t, nil)
+	t.Setenv("WISHBONE_FETCH_ENABLED", "false")
+	for value, want := range map[string]bool{"": false, "false": false, "true": true} {
+		t.Setenv("WISHBONE_BARCODE_ENABLED", value)
+		c, err := Load()
+		if err != nil {
+			t.Fatalf("load: %v", err)
+		}
+		if c.BarcodeEnabled != want || c.FetchEnabled {
+			t.Errorf("%q: barcode %v, fetch %v", value, c.BarcodeEnabled, c.FetchEnabled)
+		}
+	}
+}
+
 func TestOIDCOffByDefault(t *testing.T) {
 	oidcEnv(t, nil)
 	c, err := Load()

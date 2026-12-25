@@ -160,6 +160,7 @@ func run() error {
 			slog.Bool("fetch", cfg.FetchEnabled),
 			slog.Bool("sidecar", cfg.SidecarURL != ""),
 			slog.Bool("link_check", cfg.LinkCheckEnabled),
+			slog.Bool("barcode", cfg.BarcodeEnabled),
 			slog.Bool("sso", cfg.OIDCEnabled()))
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err

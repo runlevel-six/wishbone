@@ -63,6 +63,11 @@ type Config struct {
 	LinkCheckAge      time.Duration
 	LinkCheckSpacing  time.Duration
 
+	// BarcodeEnabled turns on the barcode scanner. Off by default, and separate
+	// from FetchEnabled, because a lookup sends the barcode number to a third
+	// party. See internal/barcode.
+	BarcodeEnabled bool
+
 	LogLevel string
 
 	// Single sign-on (OpenID Connect). Off unless OIDCIssuer is set. Existing
@@ -105,6 +110,7 @@ func Load() (*Config, error) {
 		LinkCheckBatch:    envInt("WISHBONE_LINK_CHECK_BATCH", 20),
 		LinkCheckAge:      envDuration("WISHBONE_LINK_CHECK_AGE", 7*24*time.Hour),
 		LinkCheckSpacing:  envDuration("WISHBONE_LINK_CHECK_SPACING", 30*time.Second),
+		BarcodeEnabled:    envBool("WISHBONE_BARCODE_ENABLED", false),
 		LogLevel:          env("WISHBONE_LOG_LEVEL", "info"),
 
 		OIDCIssuer:       strings.TrimSpace(env("WISHBONE_OIDC_ISSUER", "")),

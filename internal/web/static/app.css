@@ -590,6 +590,8 @@ dialog {
 
 dialog::backdrop { background: rgba(20, 18, 15, .45); }
 
+.barcode-video { display: block; width: 100%; max-height: 60vh; background: #000; border-radius: var(--radius); }
+
 .htmx-indicator { opacity: 0; color: var(--muted); font-size: .85rem; transition: opacity .2s; }
 .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
 

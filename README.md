@@ -19,6 +19,9 @@ other presents. Everyone has an account; nothing is public.
 - Each person picks the color the app wears — three palettes, light and dark.
 - Optional link lookup: paste a product URL and Wishbone reads the page itself,
   through a fetcher hardened against SSRF, and never hotlinks the picture.
+- Optional barcode scanner: scan or type the number on a packet to prefill the
+  add-item form. The camera picture stays on the device; the number goes to
+  UPCitemdb. Off unless `WISHBONE_BARCODE_ENABLED` is set.
 - Optional single sign-on (OpenID Connect, e.g. Authelia) that existing
   accounts link to; passwords keep working. Off unless `WISHBONE_OIDC_ISSUER` is
   set, with `WISHBONE_OIDC_CLIENT_ID`, `WISHBONE_OIDC_CLIENT_SECRET` and

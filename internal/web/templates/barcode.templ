@@ -1,0 +1,129 @@
+package templates
+
+// BarcodeCard is the second way to start an item: from the number on the packet.
+//
+// Typing the digits is not a fallback hidden behind a failure. It sits beside the
+// button, because plenty of readers have no camera, or no intention of allowing
+// one. The decoder is a megabyte, so its two files are only named here and
+// barcode.js fetches them when somebody starts a scan.
+templ BarcodeCard(p Page, f ItemFormData) {
+	<section class="card" id="barcode-card">
+		<h2>Start from a barcode</h2>
+		<form id="barcode-form" class="row" hx-post={ "/lists/" + f.ListID + "/items/preview/barcode" } hx-target="#item-form" hx-swap="outerHTML show:#item-form:top" hx-indicator="#barcode-spinner">
+			<button
+				type="button"
+				id="barcode-scan"
+				class="button"
+				data-decoder-src={ asset("/static/zxing_reader.js", p.Asset) }
+				data-decoder-wasm={ asset("/static/zxing_reader.wasm", p.Asset) }
+			>
+				Scan a barcode
+			</button>
+			<label class="grow">
+				Or type the digits
+				<input type="text" name="barcode" inputmode="numeric" autocomplete="off" maxlength="40" required/>
+			</label>
+			// What the scanner saw the number printed as. Empty for a typed one.
+			<input type="hidden" name="format" value=""/>
+			<button class="button primary" type="submit">Look up barcode</button>
+			<span id="barcode-spinner" class="htmx-indicator">checking…</span>
+		</form>
+		<p id="barcode-message" class="flash flash-warn" role="alert" hidden></p>
+		<p class="hint">
+			The camera picture stays on this device. Wishbone sends the number, and nothing
+			about you, to UPCitemdb to find out what it is. Nothing is added until you save the
+			form. <a href="/help#barcode">More about this</a>.
+		</p>
+		<dialog id="barcode-dialog" aria-labelledby="barcode-dialog-title">
+			<h2 id="barcode-dialog-title">Scan a barcode</h2>
+			<video id="barcode-video" class="barcode-video" playsinline muted></video>
+			<p id="barcode-status" role="status"></p>
+			<button type="button" class="button" id="barcode-cancel">Cancel</button>
+		</dialog>
+		<script src={ asset("/static/barcode.js", p.Asset) } defer></script>
+	</section>
+}
+
+// barcodeNotice says how a lookup ended, above a form that works either way.
+templ barcodeNotice(listID string, b BarcodeOutcome) {
+	switch b.Status {
+		case BarcodeFound:
+			<div class="flash flash-ok" role="status">
+				<strong>Check that this is the right item, including size and color, before adding it.</strong>
+				Filled in from the barcode by UPCitemdb, which is sometimes wrong. The price and
+				the link are left for you, and so is the category.
+			</div>
+		case BarcodeInvalid:
+			<div class="flash flash-warn" role="alert">
+				<strong>That is not a complete barcode number.</strong>
+				It should be 8, 12 or 13 digits, including the small ones at either end, and one
+				wrong digit is enough to fail the check. Look it over and try again, or fill the
+				form in by hand.
+			</div>
+		case BarcodeAmbiguous:
+			<div class="flash flash-info" role="alert">
+				<strong>Which kind of barcode is { b.Digits }?</strong>
+				Those eight digits mean two different products, depending on how they are printed.
+				<ul>
+					<li>UPC-E: the first and last digits sit outside the bars. Mostly on small American and Canadian packets.</li>
+					<li>EAN-8: two groups of four, all underneath the bars. Mostly everywhere else.</li>
+				</ul>
+				<div class="row">
+					@barcodeAgain(listID, hxVals("barcode", b.Digits, "format", "upce")) {
+						It is UPC-E
+					}
+					@barcodeAgain(listID, hxVals("barcode", b.Digits, "format", "ean8")) {
+						It is EAN-8
+					}
+				</div>
+			</div>
+		case BarcodeSeveral:
+			<div class="flash flash-info" role="alert">
+				<strong>More than one product uses that barcode.</strong>
+				Pick the one you are holding. When none of them is right, fill the form in by hand.
+				<ul>
+					for _, c := range b.Choices {
+						<li>
+							{ c.Title }
+							if c.Detail != "" {
+								<span class="hint">{ c.Detail }</span>
+							}
+							@barcodeAgain(listID, hxVals("barcode", b.Digits, "format", b.Format, "pick", c.Key)) {
+								Use this one
+							}
+						</li>
+					}
+				</ul>
+			</div>
+		case BarcodeNotFound:
+			<div class="flash flash-info" role="alert">
+				<strong>No product was found for that barcode.</strong>
+				The number is a valid one, but UPCitemdb does not know it. Fill the form in by
+				hand — that works just as well.
+			</div>
+		case BarcodeQuota:
+			<div class="flash flash-warn" role="alert">
+				<strong>Barcode lookups are used up for now.</strong>
+				The free service allows only so many for everybody on this Wishbone together. Try
+				again in { b.Wait }, or fill the form in by hand.
+			</div>
+		case BarcodeTooMany:
+			<div class="flash flash-warn" role="alert">
+				<strong>That is a lot of barcodes in a short time.</strong>
+				Wait a few minutes before the next one, so there are some left for everybody else.
+				The form below still works by hand.
+			</div>
+		default:
+			<div class="flash flash-warn" role="alert">
+				<strong>The barcode service did not answer properly.</strong>
+				Nothing is wrong with your barcode. Try again later, or fill the form in by hand.
+			</div>
+	}
+}
+
+// barcodeAgain repeats the lookup with one more thing settled.
+templ barcodeAgain(listID, vals string) {
+	<button type="button" class="button small" hx-post={ "/lists/" + listID + "/items/preview/barcode" } hx-vals={ vals } hx-target="#item-form" hx-swap="outerHTML show:#item-form:top" hx-indicator="#barcode-spinner">
+		{ children... }
+	</button>
+}
