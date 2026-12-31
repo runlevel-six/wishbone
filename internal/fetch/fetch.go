@@ -149,7 +149,7 @@ func New(opts Options) *Client {
 		transport.DialTLSContext = chromeTLSDialer(dialer, opts, "http/1.1")
 		rt = &impersonatingTransport{
 			h1: transport,
-			h2: &http2.Transport{
+			h2: &http2.Transport{ //nolint:staticcheck // net/http cannot speak HTTP/2 over a utls connection; see impersonatingTransport
 				DialTLSContext: func(ctx context.Context, network, addr string, _ *tls.Config) (net.Conn, error) {
 					return chromeTLSDialer(dialer, opts, "h2", "http/1.1")(ctx, network, addr)
 				},
@@ -343,14 +343,14 @@ var errNoHTTP2 = errors.New("fetch: server did not negotiate HTTP/2")
 // body. If that ever stops being true, this has to stop being a retry.
 type impersonatingTransport struct {
 	h1 *http.Transport
-	h2 *http2.Transport
+	h2 *http2.Transport //nolint:staticcheck // net/http cannot speak HTTP/2 over a utls connection; see impersonatingTransport
 }
 
 func (t *impersonatingTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.URL.Scheme != "https" || req.Body != nil {
 		return t.h1.RoundTrip(req)
 	}
-	resp, err := t.h2.RoundTrip(req)
+	resp, err := t.h2.RoundTrip(req) //nolint:staticcheck // net/http cannot speak HTTP/2 over a utls connection; see impersonatingTransport
 	if !errors.Is(err, errNoHTTP2) {
 		return resp, err
 	}
