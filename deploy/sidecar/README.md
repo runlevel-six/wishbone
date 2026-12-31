@@ -80,6 +80,28 @@ cd deploy/sidecar/wrapper
 docker build -t REPLACE/wishbone-extractor:latest .
 ```
 
+The build runs `npm test` before it assembles the runtime image, which carries
+no npm, yarn or corepack.
+
+### Dependency overrides
+
+`package.json` overrides two transitive dependencies, because no release of the
+package that pulls them in accepts a fixed version:
+
+| Package | Pulled in by | Why |
+|---|---|---|
+| `parse5` `^8.1.1` | `cheerio` 1.2.0, which wants `^7.3.0` | CVE-2026-133245 |
+| `cross-spawn` `^7.1.1` | `child-process-promise` 2.2.1, which wants `^4.0.2` | CVE-2026-137199, CVE-2026-137197, CVE-2024-21538 |
+
+Drop each one when its parent catches up. `parse5` 8 is ESM-only, so it needs a
+Node that can `require()` an ES module; that is where the `engines` range comes
+from.
+
+`domutils` stays at 3.2.2 despite CVE-2026-145164 and CVE-2026-145165. The fix
+is only in 4.1.0 and later, and 4.x removed `isTag`, which `cheerio-select`
+2.1.0 and `css-select` 5.2.2 call for every selector: overriding it makes every
+`$('…')` throw. It needs a `cheerio` release that supports `domutils` 4.
+
 ## Checking it by hand
 
 ```sh
