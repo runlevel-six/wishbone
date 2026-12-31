@@ -5,12 +5,17 @@
   "description": "HTTP shim over get-product-name for wishbone's extractor chain (tier 5)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test"
   },
   "dependencies": {
     "get-product-name": "^1.19.0"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "parse5": "^8.1.1"
+  },
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   }
 }
